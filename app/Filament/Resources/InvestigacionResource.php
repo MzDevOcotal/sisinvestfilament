@@ -38,7 +38,7 @@ class InvestigacionResource extends Resource
             ->schema([
                 Section::make('Documento de Investigación')
                     ->columns(3)
-                    ->description('Agregar los Datos de la Investigación')
+                    ->description('Agregar los Datos de la In   vestigación')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->label('Título de la Investigación')
@@ -53,8 +53,8 @@ class InvestigacionResource extends Resource
                                 })
                             )
                             ->preload()
-                            ->multiple()
-                            ->searchable(),
+                            ->searchable()
+                            ->dehydrated(false),
                         Forms\Components\Select::make('autores_asesores') // Campo para asesores
                             ->label('Asesores')
                             ->options(
@@ -65,7 +65,8 @@ class InvestigacionResource extends Resource
                             ->preload()
 
                             ->multiple()
-                            ->searchable(),
+                            ->searchable()
+                            ->dehydrated(false),
                         Forms\Components\TextInput::make('avance')
                             ->placeholder('Ejemplo: 50')
                             ->required()
