@@ -27,11 +27,6 @@ class Autor extends Model
         'Estado',
     ];
 
-    public function getNombreCompletoAttribute()
-    {
-        return "{$this->nombres} {$this->apellidos}";
-    }
-
     public function investigaciones(): BelongsToMany
     {
         return $this->belongsToMany(Investigacion::class, 'investigacion_autor', 'autor_id', 'investigacion_id')

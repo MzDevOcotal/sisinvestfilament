@@ -15,7 +15,6 @@ use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 
 class InvestigacionResource extends Resource
 {
@@ -39,27 +38,34 @@ class InvestigacionResource extends Resource
             ->schema([
                 Section::make('Documento de Investigación')
                     ->columns(3)
-                    ->description('Agregar los Datos de la In   vestigación')
+                    ->description('Agregar los Datos de la Investigación')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->label('Título de la Investigación')
                             ->placeholder('Escriba el título del trabajo de Investigación')
                             ->required(),
-                        Forms\Components\Select::make('autores') // IMPORTANTE: Debe llamarse igual que la función de relación en tu modelo
+                        Forms\Components\Select::make('autores_autores') // Campo para autores
                             ->label('Autores')
-                            ->relationship('autores', 'nombres') // Usamos 'nombres' como campo base
-                            ->getOptionLabelFromRecordUsing(fn($record) => "{$record->nombres} {$record->apellidos}") // ¡El truco mágico de concatenación!
-                            ->searchable(['nombres', 'apellidos']) // Para pode r buscar por ambos campos
                             ->multiple()
-                            ->preload(),
-
-                        Forms\Components\Select::make('asesores') // IMPORTANTE: Debe llamarse igual que la relación
+                            ->options(
+                                Autor::all()->mapWithKeys(function ($autor) {
+                                    return [$autor->id => "{$autor->nombres} {$autor->apellidos}"];
+                                })
+                            )
+                            ->preload()
+                            ->multiple()
+                            ->searchable(),
+                        Forms\Components\Select::make('autores_asesores') // Campo para asesores
                             ->label('Asesores')
-                            ->relationship('asesores', 'nombres')
-                            ->getOptionLabelFromRecordUsing(fn($record) => "{$record->nombres} {$record->apellidos}")
-                            ->searchable(['nombres', 'apellidos'])
+                            ->options(
+                                Autor::all()->mapWithKeys(function ($autor) {
+                                    return [$autor->id => "{$autor->nombres} {$autor->apellidos}"];
+                                })
+                            )
+                            ->preload()
+
                             ->multiple()
-                            ->preload(),
+                            ->searchable(),
                         Forms\Components\TextInput::make('avance')
                             ->placeholder('Ejemplo: 50')
                             ->required()
@@ -128,38 +134,29 @@ class InvestigacionResource extends Resource
                     ->label('Título de la Investigación')
                     ->wrap()
                     ->limit(50)
-                    ->tooltip(fn($state): ?string => strlen($state) > 50 ? $state : null)
-                    ->searchable(),
+                    ->tooltip(function (TextColumn $column): ?string {
+                        $state = $column->getState();
 
-                // Autores con badges independientes y sin duplicar filas
+                        if (strlen($state) <= $column->getCharacterLimit()) {
+                            return null;
+                        }
+
+                        // Only render the tooltip if the column contents exceeds the length limit.
+                        return $state;
+                    })
+                     ->searchable(),
                 Tables\Columns\TextColumn::make('autores')
                     ->label('Autores')
+                    ->searchable()
+                    ->formatStateUsing(fn($state): string => $state->nombres . ' ' . $state->apellidos)
                     ->badge()
-                    ->color('success')
-                    ->getStateUsing(function ($record) {
-                        return $record->autores->map(fn($autor) => "{$autor->nombres} {$autor->apellidos}")->toArray();
-                    })
-                    ->searchable(query: function (Builder $query, string $search): Builder {
-                        return $query->whereHas('autores', function (Builder $q) use ($search) {
-                            $q->where('nombres', 'like', "%{$search}%")
-                                ->orWhere('apellidos', 'like', "%{$search}%");
-                        });
-                    }),
-
-                // Asesores con badges independientes y sin duplicar filas
+                    ->color('success'),
                 Tables\Columns\TextColumn::make('asesores')
                     ->label('Asesores')
+                    ->formatStateUsing(fn($state): string => $state->nombres . ' ' . $state->apellidos)
                     ->badge()
                     ->color('info')
-                    ->getStateUsing(function ($record) {
-                        return $record->asesores->map(fn($autor) => "{$autor->nombres} {$autor->apellidos}")->toArray();
-                    })
-                    ->searchable(query: function (Builder $query, string $search): Builder {
-                        return $query->whereHas('asesores', function (Builder $q) use ($search) {
-                            $q->where('nombres', 'like', "%{$search}%")
-                                ->orWhere('apellidos', 'like', "%{$search}%");
-                        });
-                    }),
+                    ->searchable(),
 
                 Tables\Columns\TextColumn::make('avance')
                     ->numeric()
@@ -246,14 +243,6 @@ class InvestigacionResource extends Resource
                         '2023' => '2023',
                         '2024' => '2024',
                         '2025' => '2025',
-                    ]),
-
-                SelectFilter::make('enfoque')
-                    ->relationship('enfoque', 'name')
-                    ->options([
-                        'Cuantitativo' => 'Cuantitativo',
-                        'Cualitativo' => 'Cualitativo',
-                        'Mixto' => 'Mixto',
                     ]),
 
             ])
