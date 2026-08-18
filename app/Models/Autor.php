@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Autor extends Model
 {
@@ -52,5 +53,17 @@ class Autor extends Model
     public function sede()
     {
         return $this->belongsTo(Sede::class);
+    }
+
+    public function ideasInvestigacion(): BelongsToMany
+    {
+        return $this->belongsToMany(IdeaInvestigacion::class, 'autor_idea_investigacion', 'autor_id', 'idea_investigacion_id');
+    }
+
+    protected function nombreCompleto(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => "{$this->nombres} {$this->apellidos}", // Reemplaza apellinvest por tu columna de apellido si difiere
+        );
     }
 }
