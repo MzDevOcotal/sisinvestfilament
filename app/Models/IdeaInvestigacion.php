@@ -16,6 +16,7 @@ class IdeaInvestigacion extends Model
     protected $fillable = [
         'titulo',
         'descripcion',
+        'area_id',
         'objetivo_tentativo',
         'year_id',
     ];
@@ -28,5 +29,10 @@ class IdeaInvestigacion extends Model
     public function autores(): BelongsToMany
     {
         return $this->belongsToMany(Autor::class, 'autor_idea_investigacion', 'idea_investigacion_id', 'autor_id');
+    }
+
+    public function area()
+    {
+        return $this->belongsTo(Area::class);
     }
 }

@@ -6,6 +6,7 @@ use App\Filament\Resources\IdeaInvestigacionResource\Pages;
 use App\Filament\Resources\IdeaInvestigacionResource\RelationManagers;
 use App\Models\IdeaInvestigacion;
 use App\Models\Autor;
+use App\Models\Area;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -41,6 +42,18 @@ class IdeaInvestigacionResource extends Resource
                             ->searchable()
                             ->preload()
                             ->required(),
+                            
+                        Forms\Components\Select::make('area_id')
+                            ->label('Área del Conocimiento (CINE)')
+                            ->searchable()
+                            ->placeholder('Seleccione una opción')
+                            ->options(function () {
+                                $areas = Area::with('cine')->get();
+                                return $areas->mapWithKeys(function ($area) {
+                                    return [$area->id => $area->name . ' (' . $area->cine->name . ')'];
+                                })->toArray();
+                            })
+                            ->required(),
 
                         Forms\Components\Select::make('autores')
                             ->label('Autores / Docentes')
@@ -49,7 +62,8 @@ class IdeaInvestigacionResource extends Resource
                             ->searchable(['nombres', 'apellidos'])
                             ->preload()
                             ->multiple()
-                            ->required(),
+                            ->required()
+                            ->columnSpanFull(),
 
                         Forms\Components\Textarea::make('objetivo_tentativo')
                             ->label('Objetivo Tentativo')
@@ -84,6 +98,11 @@ class IdeaInvestigacionResource extends Resource
                     ->label('Autores')
                     ->badge()
                     ->formatStateUsing(fn($record) => $record->autores->map(fn($a) => "{$a->nombres} {$a->apellidos}")->implode(', ')),
+                    
+                Tables\Columns\TextColumn::make('area.name')
+                    ->label('Área de Conocimiento')
+                    ->sortable()
+                    ->searchable(),
 
                 Tables\Columns\TextColumn::make('objetivo_tentativo')
                     ->label('Objetivo Tentativo')
@@ -95,14 +114,15 @@ class IdeaInvestigacionResource extends Resource
                         return strlen($state) > $column->getCharacterLimit() ? $state : null;
                     })
                     ->toggleable()
-                    ->extraHeaderAttributes(['style' => 'width: 25%']),
+                    ->extraHeaderAttributes(['style' => 'width: 20%']),
 
                 Tables\Columns\TextColumn::make('descripcion')
                     ->label('Descripción')
                     ->limit(150)
                     ->wrap()
                     ->tooltip(fn($column) => strlen($column->getState()) > $column->getCharacterLimit() ? $column->getState() : null)
-                    ->toggleable(),
+                    ->toggleable()
+                    ->toggledHiddenByDefault(),
 
                 Tables\Columns\TextColumn::make('year.anioacademico')
                     ->label('Año')
@@ -114,6 +134,9 @@ class IdeaInvestigacionResource extends Resource
                 Tables\Filters\SelectFilter::make('year_id')
                     ->label('Año Académico')
                     ->relationship('year', 'anioacademico'),
+                Tables\Filters\SelectFilter::make('area_id')
+                    ->label('Área del Conocimiento')
+                    ->relationship('area', 'name'),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
