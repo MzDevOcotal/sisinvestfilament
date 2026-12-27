@@ -22,6 +22,11 @@ spec:
           image: mzdevocotal/filament-app:v14
           ports:
             - containerPort: 80
+          # Memoria reservada. Sin esto, si el servidor se queda sin memoria, esta aplicación sería de las primeras en cerrarse.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
           envFrom:
             - configMapRef:
                 name: filament-config
