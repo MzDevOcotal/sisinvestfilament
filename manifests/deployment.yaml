@@ -19,7 +19,7 @@ spec:
         fsGroup: 33
       containers:
         - name: filament-app
-          image: mzdevocotal/filament-app:v14
+          image: mzdevocotal/filament-app:v15
           ports:
             - containerPort: 80
           # No recibe visitas hasta estar lista, y se reinicia si deja de responder.
