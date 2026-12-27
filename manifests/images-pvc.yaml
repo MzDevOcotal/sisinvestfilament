@@ -3,6 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: filament-images-pvc
   namespace: default
+  annotations:
+    # Argo CD no borra este disco aunque se quite de git.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   accessModes:
     - ReadWriteOnce

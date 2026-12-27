@@ -4,6 +4,9 @@ metadata:
   name: filament-app
 spec:
   replicas: 1
+  # SQLite no admite dos copias a la vez: se detiene la anterior antes de arrancar la nueva.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: filament-app
@@ -23,7 +26,8 @@ spec:
             - configMapRef:
                 name: filament-config
             - secretRef:
-                name: filament-secret
+                # Este Secret no está en git: se crea a mano en el servidor.
+                name: filament-app-key
           env:
             - name: APP_URL
               value: "https://investigaciones.mzdevocotal.com"
@@ -32,7 +36,13 @@ spec:
           volumeMounts:
             - name: sqlite-storage
               mountPath: /var/www/html/storage/app/db
+            - name: images-storage
+              mountPath: /var/www/html/storage/app/public
       volumes:
         - name: sqlite-storage
           persistentVolumeClaim:
-          claimName: filament-sqlite-pvc
+            # Debe ir dentro de persistentVolumeClaim. Si no, los datos se borran en cada versión.
+            claimName: filament-sqlite-pvc
+        - name: images-storage
+          persistentVolumeClaim:
+            claimName: filament-images-pvc
