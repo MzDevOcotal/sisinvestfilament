@@ -49,10 +49,26 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 
 # 1. Limpiar cualquier caché local que se haya copiado accidentalmente con "COPY . ."
-RUN php artisan optimize:clear
+# La base no va en la imagen, así que aquí la caché no puede usarla.
+RUN CACHE_STORE=array php artisan optimize:clear
 
 # 2. Publicar los assets internos de Filament en la carpeta public
 RUN php artisan filament:assets
+
+# 3. Hacer accesibles las fotos y los PDF subidos en /storage
+RUN rm -rf public/storage && php artisan storage:link
+
+# Los archivos subidos se pueden abrir, pero no listar ni ejecutar como PHP
+RUN printf '%s\n' \
+    '<Directory /var/www/html/public/storage>' \
+    '    Options -Indexes -ExecCGI +FollowSymLinks' \
+    '    AllowOverride None' \
+    '    php_admin_flag engine off' \
+    '    <FilesMatch "\.(php|phtml|phar|html?|svg)$">' \
+    '        Require all denied' \
+    '    </FilesMatch>' \
+    '</Directory>' > /etc/apache2/conf-available/archivos-subidos.conf \
+    && a2enconf archivos-subidos
 
 
 
