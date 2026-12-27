@@ -22,11 +22,28 @@ spec:
           image: mzdevocotal/filament-app:v14
           ports:
             - containerPort: 80
+          # No recibe visitas hasta estar lista, y se reinicia si deja de responder.
+          startupProbe:
+            httpGet: { path: /up, port: 80 }
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: { path: /up, port: 80 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /up, port: 80 }
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
           # Memoria reservada. Sin esto, si el servidor se queda sin memoria, esta aplicación sería de las primeras en cerrarse.
           resources:
             requests:
               cpu: 100m
               memory: 768Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
           envFrom:
             - configMapRef:
                 name: filament-config
